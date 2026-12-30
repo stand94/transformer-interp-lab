@@ -2,7 +2,7 @@
 
 > 一个持续公开记录的机制可解释性学习与复现项目：用 PyTorch 和 TransformerLens 打开小语言模型，看看注意力头到底在做什么。
 
-**状态**：刚刚起步，正在打基础和做最小可复现实验。这里的代码、脚本和实验记录都会随学习进度真实更新。
+**状态**：已完成基础热身，进入正式复现第一阶段：GPT-2 Small 加载、激活缓存与原生数值一致性已跑通；归纳头和激活修补实验进行中。
 
 ## 目标
 
@@ -17,11 +17,22 @@
 - [x] 建立独立、可复现的 Python 3.11 环境
 - [x] 验证 CUDA 可用（NVIDIA GeForce RTX 3050 Laptop GPU，4GB）
 - [x] 第 1 课：张量、Softmax、自动求导与 PyTorch Hook
+- [x] 第 2 课：用 `nn.Module`、MSELoss 和 SGD 训练单层网络学习 `y = 2x + 1`
+- [x] 正式复现阶段 0：用 TransformerLens 4.5 `TransformerBridge` 加载 GPT-2 Small，跑通 GPU 前向传播并缓存 493 个激活
+- [x] 正式复现阶段 1：在相同 input_ids 下与原生 Hugging Face `GPT2LMHeadModel` 对齐 logits，三个测试句子的最大绝对误差 `6.48e-05`
+
+完整数值记录见 [`experiments/RESULTS.md`](experiments/RESULTS.md)。
 
 ## 目录
 
-- `lessons/`：由浅入深的小课与可运行脚本
-- `lessons/01_tensors_and_autograd.py`：第一课，理解张量形状、Softmax、反向传播与 Hook
+- `lessons/`：由浅入深的小课、练习与可运行脚本
+  - `01_tensors_and_autograd.py`：第一课，理解张量形状、Softmax、反向传播与 Hook
+  - `01_exercise.py`：第一课动手练习
+  - `02_train_tiny_network.py`：第二课，训练单层网络并观察参数被梯度更新
+- `experiments/`：正式复现实验与结果
+  - `00_load_gpt2_smoke.py`：加载 GPT-2 Small、前向传播、缓存激活、查看下一 token 预测
+  - `01_bridge_hf_parity.py`：验证 TransformerBridge 与原生 Hugging Face 的 logits 数值一致
+  - `RESULTS.md`：真实运行结果与复现命令
 
 ## 技术环境
 
@@ -31,6 +42,8 @@
 | PyTorch | 2.14.1+cu126 |
 | TransformerLens | 4.5.0 |
 | NumPy | 2.4.6 |
+
+模型权重缓存在项目内 `.cache/huggingface/`（已被 `.gitignore` 忽略，不提交大文件）。
 
 ## 运行第一课
 
