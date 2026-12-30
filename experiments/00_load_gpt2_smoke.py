@@ -9,6 +9,17 @@
 import os
 import sys
 import time
+from pathlib import Path
+
+# Keep the Hugging Face cache inside this project on D: even when the script is
+# launched from a normal PowerShell window without manually setting HF_HOME.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+LOCAL_HF_HOME = PROJECT_ROOT / ".cache" / "huggingface"
+os.environ.setdefault("HF_HOME", str(LOCAL_HF_HOME))
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+if (LOCAL_HF_HOME / "hub" / "models--gpt2").exists():
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 import torch
 from transformer_lens import TransformerBridge

@@ -2,7 +2,7 @@
 
 > 一个持续公开记录的机制可解释性学习与复现项目：用 PyTorch 和 TransformerLens 打开小语言模型，看看注意力头到底在做什么。
 
-**状态**：已完成基础热身，进入正式复现第一阶段：GPT-2 Small 加载、激活缓存与原生数值一致性已跑通；归纳头和激活修补实验进行中。
+**状态**：已跑通 GPT-2 Small 加载、激活缓存、原生数值一致性，以及归纳头候选筛选与消融验证；下一步做激活修补与更细的因果分析。
 
 ## 目标
 
@@ -20,6 +20,8 @@
 - [x] 第 2 课：用 `nn.Module`、MSELoss 和 SGD 训练单层网络学习 `y = 2x + 1`
 - [x] 正式复现阶段 0：用 TransformerLens 4.5 `TransformerBridge` 加载 GPT-2 Small，跑通 GPU 前向传播并缓存 493 个激活
 - [x] 正式复现阶段 1：在相同 input_ids 下与原生 Hugging Face `GPT2LMHeadModel` 对齐 logits，三个测试句子的最大绝对误差 `6.48e-05`
+- [x] 实验 02：在 8 组随机重复词序列上计算 12×12 个头的归纳得分，定位 L5.H5、L6.H9、L5.H1、L7.H10、L7.H2 等待选头
+- [x] 实验 03：对这 5 个头做零消融；同时消融后，第二段预测准确率从 86.5% 降至 29.2%、排除回绕位置后从 94.3% 降至 31.8%，第一段对照几乎不变；同层低归纳得分对照 trio 几乎无影响
 
 完整数值记录见 [`experiments/RESULTS.md`](experiments/RESULTS.md)。
 
@@ -32,6 +34,8 @@
 - `experiments/`：正式复现实验与结果
   - `00_load_gpt2_smoke.py`：加载 GPT-2 Small、前向传播、缓存激活、查看下一 token 预测
   - `01_bridge_hf_parity.py`：验证 TransformerBridge 与原生 Hugging Face 的 logits 数值一致
+  - `02_find_induction_heads.py`：在重复 token 序列上测量各层各头的归纳得分与前一个 token 得分
+  - `03_ablate_induction_heads.py`：对候选头做 zero ablation，比较第二段/第一段预测损失与准确率及对照头
   - `RESULTS.md`：真实运行结果与复现命令
 
 ## 技术环境
