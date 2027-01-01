@@ -83,6 +83,8 @@ GPT-2 Small 是开放权重的 decoder-only Transformer，有 12 层、12 个注
 
 预期：**9 个测试全部通过**（6 个后端测试 + 3 个 Streamlit 交互测试）。该应用是对预训练 GPT-2 Small 的可视化分析，不是微调模型或在线托管服务。
 
+想系统掌握项目原理、实验设计和面试/复试问答，可配合阅读中文自测提纲 [`docs/STUDY_GUIDE.md`](docs/STUDY_GUIDE.md)。
+
 ## 快速复现
 
 实测环境：**Windows 11、Python 3.11.9、PyTorch 2.14.1+cu126、TransformerLens 4.5.0、NVIDIA GeForce RTX 3050 Laptop GPU（4GB）**。
@@ -113,6 +115,7 @@ py -3.11 -m venv .venv
 ├── tests/             # 后端单元测试 + Streamlit 无头交互测试
 ├── .streamlit/        # 应用主题与关闭遥测配置
 ├── docs/figures/      # README 使用的实验图
+├── docs/STUDY_GUIDE.md # 中文原理自测、30 秒口述与高频追问
 ├── outputs/           # 本地生成的原始结果（被 .gitignore 排除）
 ├── scripts/           # PowerShell 一键复现脚本
 ├── requirements.txt

@@ -118,6 +118,7 @@ py -3.11 -m venv .venv
 ├── tests/             # unittest coverage for backend + headless Streamlit interactions
 ├── .streamlit/        # app theme and telemetry-off config
 ├── docs/figures/      # tracked result figures used in this README
+├── docs/STUDY_GUIDE.md # Chinese self-study guide, oral pitch and interview questions
 ├── outputs/           # raw locally generated measurements (Git-ignored)
 ├── scripts/           # one-command PowerShell reproduction
 ├── requirements.txt
