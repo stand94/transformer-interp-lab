@@ -65,6 +65,29 @@ Actual 24×24 causal attention tables on one deterministic repeated sequence (`g
 
 `lessons/` contains beginner-friendly runnable scripts on tensors, Softmax, autograd, training a tiny linear network, and PyTorch forward hooks. They are original teaching material for this repository, not third-party copied code.
 
+## Interactive web app
+
+`app.py` is an interactive **Streamlit** companion built on the same reproducible backend (`interp_lab/`):
+
+- enter your own English prompt (up to 48 tokens including BOS in the demo);
+- select any of the 12 layers × 12 attention heads, or use quick presets for **L5.H5**, **L6.H9**, **L5.H1**, and the previous-token control **L4.H11**;
+- inspect a live causal attention heatmap with token labels, previous-token attention, self-attention, and the final query's strongest key;
+- compare live predictions with the saved benchmark figures for candidate screening and zero ablation.
+
+```powershell
+# From the project root (model weights should already be cached)
+.\.venv\Scripts\streamlit.exe run app.py
+# Open the printed URL, normally http://localhost:8501
+```
+
+The backend has no Streamlit dependency and is covered by standard-library `unittest`. The UI itself is exercised headlessly through `streamlit.testing.v1.AppTest`.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Expected: **9 tests pass** (6 backend tests + 3 Streamlit interaction tests). The live app is a visualization of pretrained GPT-2 Small; it is not a fine-tuned model or a hosted online service.
+
 ## Quick start
 
 Tested with **Windows 11, Python 3.11.9, PyTorch 2.14.1+cu126, TransformerLens 4.5.0, NVIDIA GeForce RTX 3050 Laptop GPU (4 GB)**.
@@ -90,6 +113,10 @@ py -3.11 -m venv .venv
 .
 ├── experiments/       # 00 smoke → 01 parity → 02 head screening → 03 ablation → 04 figures
 ├── lessons/           # original PyTorch foundations with runnable examples
+├── interp_lab/        # reusable model-loading and attention-analysis backend (no Streamlit dependency)
+├── app.py             # interactive Streamlit attention explorer
+├── tests/             # unittest coverage for backend + headless Streamlit interactions
+├── .streamlit/        # app theme and telemetry-off config
 ├── docs/figures/      # tracked result figures used in this README
 ├── outputs/           # raw locally generated measurements (Git-ignored)
 ├── scripts/           # one-command PowerShell reproduction

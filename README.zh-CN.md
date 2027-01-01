@@ -60,6 +60,29 @@ GPT-2 Small 是开放权重的 decoder-only Transformer，有 12 层、12 个注
 
 `lessons/` 是面向初学者的原创可运行教学脚本，包括张量、Softmax、自动求导、训练小线性网络和 PyTorch Hook，不是从教程复制来的代码。
 
+## 交互式可视化应用
+
+`app.py` 是基于同一套可复现后端（`interp_lab/`）开发的 **Streamlit** 交互应用：
+
+- 输入自己的英文提示词（演示中最多处理含 BOS 的 48 个 token）；
+- 选择 12 层 × 12 个注意力头中的任意一个，或一键跳到候选头 **L5.H5、L6.H9、L5.H1** 以及前一 token 对照头 **L4.H11**；
+- 实时查看带 token 标签的因果注意力热图，以及该头的“对前一个 token 的注意力”“对自身的注意力”和最后一个 Query 最关注的 Key；
+- 与保存的归纳得分热力图、零消融柱状图、真实注意力模式图对照，区分“实时观察”与“基准实验结论”。
+
+```powershell
+# 在项目根目录运行（模型权重应已缓存）
+.\.venv\Scripts\streamlit.exe run app.py
+# 打开终端提示的地址，通常为 http://localhost:8501
+```
+
+模型推理后端不依赖 Streamlit，使用标准库 `unittest` 覆盖；界面则使用 `streamlit.testing.v1.AppTest` 做无浏览器交互测试。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+预期：**9 个测试全部通过**（6 个后端测试 + 3 个 Streamlit 交互测试）。该应用是对预训练 GPT-2 Small 的可视化分析，不是微调模型或在线托管服务。
+
 ## 快速复现
 
 实测环境：**Windows 11、Python 3.11.9、PyTorch 2.14.1+cu126、TransformerLens 4.5.0、NVIDIA GeForce RTX 3050 Laptop GPU（4GB）**。
@@ -85,6 +108,10 @@ py -3.11 -m venv .venv
 .
 ├── experiments/       # 00 冒烟 → 01 数值对齐 → 02 候选筛选 → 03 因果消融 → 04 出图
 ├── lessons/           # 原创 PyTorch 基础教学与练习
+├── interp_lab/        # 可复用的模型加载与注意力分析后端（不依赖 Streamlit）
+├── app.py             # Streamlit 交互式注意力分析应用
+├── tests/             # 后端单元测试 + Streamlit 无头交互测试
+├── .streamlit/        # 应用主题与关闭遥测配置
 ├── docs/figures/      # README 使用的实验图
 ├── outputs/           # 本地生成的原始结果（被 .gitignore 排除）
 ├── scripts/           # PowerShell 一键复现脚本
