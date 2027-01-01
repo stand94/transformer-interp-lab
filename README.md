@@ -1,61 +1,118 @@
 # Transformer Interpretability Lab
 
-> 一个持续公开记录的机制可解释性学习与复现项目：用 PyTorch 和 TransformerLens 打开小语言模型，看看注意力头到底在做什么。
+**A reproducible mechanistic-interpretability reproduction on GPT-2 Small: locating induction-head candidates and testing them with zero ablation.**
 
-**状态**：已跑通 GPT-2 Small 加载、激活缓存、原生数值一致性，以及归纳头候选筛选与消融验证；下一步做激活修补与更细的因果分析。
+English | [简体中文](README.zh-CN.md)
 
-## 目标
+[![Python](https://img.shields.io/badge/Python-3.11.9-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.14.1%2Bcu126-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![TransformerLens](https://img.shields.io/badge/TransformerLens-4.5.0-4B8BBE)](https://github.com/TransformerLensOrg/TransformerLens)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2E8B57.svg)](LICENSE)
 
-- 理解 GPT-2 Small 等小模型内部的注意力模式、激活和因果机制
-- 复现并核验归纳头（induction heads）和激活修补（activation patching）等可解释性分析
-- 把过程写成可读、可运行、可复现的代码和实验记录，而不是只跑一个 demo
+> **Project status:** early-stage, learning-oriented reproduction with a complete first experiment loop: numerical baseline → observational head screening → causal ablation → saved results and figures. It is **not** a novel research claim or a SOTA result.
 
-目前处于学习基础阶段，尚未产生最终实验结论。
+## Why this project
 
-## 已经完成
+GPT-2 Small is a good organism for mechanistic interpretability: it is an open-weight, decoder-only Transformer with 12 layers and 12 attention heads, small enough to inspect on a 4 GB laptop GPU. This project asks a concrete question:
 
-- [x] 建立独立、可复现的 Python 3.11 环境
-- [x] 验证 CUDA 可用（NVIDIA GeForce RTX 3050 Laptop GPU，4GB）
-- [x] 第 1 课：张量、Softmax、自动求导与 PyTorch Hook
-- [x] 第 2 课：用 `nn.Module`、MSELoss 和 SGD 训练单层网络学习 `y = 2x + 1`
-- [x] 正式复现阶段 0：用 TransformerLens 4.5 `TransformerBridge` 加载 GPT-2 Small，跑通 GPU 前向传播并缓存 493 个激活
-- [x] 正式复现阶段 1：在相同 input_ids 下与原生 Hugging Face `GPT2LMHeadModel` 对齐 logits，三个测试句子的最大绝对误差 `6.48e-05`
-- [x] 实验 02：在 8 组随机重复词序列上计算 12×12 个头的归纳得分，定位 L5.H5、L6.H9、L5.H1、L7.H10、L7.H2 等待选头
-- [x] 实验 03：对这 5 个头做零消融；同时消融后，第二段预测准确率从 86.5% 降至 29.2%、排除回绕位置后从 94.3% 降至 31.8%，第一段对照几乎不变；同层低归纳得分对照 trio 几乎无影响
+> **Which attention heads learn to use repeated context to copy the token that followed the previous occurrence?**
 
-完整数值记录见 [`experiments/RESULTS.md`](experiments/RESULTS.md)。
+That behaviour is associated with **induction heads**: when `w_i` appears again, the head attends to the first-copy token `w_(i+1)` immediately after the previous `w_i`, making it easier to predict `w_(i+1)` next.
 
-## 目录
+We do not train GPT-2. We load the pretrained weights, capture internal activations with PyTorch hooks, and then intervene on them.
 
-- `lessons/`：由浅入深的小课、练习与可运行脚本
-  - `01_tensors_and_autograd.py`：第一课，理解张量形状、Softmax、反向传播与 Hook
-  - `01_exercise.py`：第一课动手练习
-  - `02_train_tiny_network.py`：第二课，训练单层网络并观察参数被梯度更新
-- `experiments/`：正式复现实验与结果
-  - `00_load_gpt2_smoke.py`：加载 GPT-2 Small、前向传播、缓存激活、查看下一 token 预测
-  - `01_bridge_hf_parity.py`：验证 TransformerBridge 与原生 Hugging Face 的 logits 数值一致
-  - `02_find_induction_heads.py`：在重复 token 序列上测量各层各头的归纳得分与前一个 token 得分
-  - `03_ablate_induction_heads.py`：对候选头做 zero ablation，比较第二段/第一段预测损失与准确率及对照头
-  - `RESULTS.md`：真实运行结果与复现命令
+## Key results
 
-## 技术环境
-
-| 组件 | 版本 |
+| Check | Result |
 |---|---|
-| Python | 3.11.9 |
-| PyTorch | 2.14.1+cu126 |
-| TransformerLens | 4.5.0 |
-| NumPy | 2.4.6 |
+| Loading & activation capture | `TransformerBridge.boot_transformers("gpt2")` on CUDA; **493** cached activation tensors for a 6-token prompt; **625.9 MB** peak allocated CUDA memory |
+| Numerical parity with Hugging Face | Same `input_ids`, float32 eager attention on 3 prompts → max absolute logit difference **6.48e-05** |
+| Induction-head candidates | Top five of 12×12 heads: **L5.H5 (0.898)**, **L6.H9 (0.844)**, **L5.H1 (0.824)**, **L7.H10 (0.789)**, **L7.H2 (0.635)** |
+| Causal zero ablation | Removing all five together drops repeated-copy rest-position accuracy **94.3% → 31.8%** and raises cross-entropy **0.856 → 3.158** |
+| Controls | Same-layer low-induction trio: **94.3% → 94.3%** accuracy (loss 0.856 → 0.804), first-copy accuracy stays at chance (0%) |
 
-模型权重缓存在项目内 `.cache/huggingface/`（已被 `.gitignore` 忽略，不提交大文件）。
+All numbers above are real local measurements. Full tables and caveats are in [`experiments/RESULTS.md`](experiments/RESULTS.md).
 
-## 运行第一课
+## Figures
+
+### 1. Induction scores across all layers and heads
+
+![Induction score heatmap for GPT-2 Small](docs/figures/fig1_induction_score_heatmap.png)
+
+Mean attention weight from second-copy `w_i` to first-copy `w_(i+1)`, averaged over 8 random repeated sequences. The induction pattern is concentrated around layers 5–7 and is almost absent in the earliest layers. Stars mark the five candidates used for ablation.
+
+### 2. Zero ablation selectively impairs copying
+
+![Ablation accuracy and cross-entropy bar charts](docs/figures/fig2_ablation_summary.png)
+
+Metrics are measured on the second-copy rest positions `w1..w11` (the `w0` wraparound position has no earlier repetition cue). Ablating a single head gives partial/mixed effects, consistent with redundancy; ablating the five candidates together produces a large selective collapse. A size-matched trio of low-induction heads from the same layers has essentially no effect. We report both top-1 accuracy and cross-entropy because they can disagree for individual heads.
+
+### 3. What the attention actually looks like
+
+![Attention patterns for a previous-token head and two induction candidates](docs/figures/fig3_attention_patterns.png)
+
+Actual 24×24 causal attention tables on one deterministic repeated sequence (`garden light table ... | garden light table ...`). **L4.H11** is a classic previous-token head (bright sub-diagonal). **L5.H5** and **L6.H9** show the induction signature: in the second copy, queries attend to the first-copy successor inside the green box.
+
+## Experiments
+
+| Script | What it does | Saved evidence |
+|---|---|---|
+| [`experiments/00_load_gpt2_smoke.py`](experiments/00_load_gpt2_smoke.py) | Loads GPT-2 Small, tokenizes a prompt, runs forward, captures activation cache, prints top-5 next-token predictions | console log in [`RESULTS.md`](experiments/RESULTS.md) |
+| [`experiments/01_bridge_hf_parity.py`](experiments/01_bridge_hf_parity.py) | Compares TransformerBridge logits with native Hugging Face `GPT2LMHeadModel` on identical `input_ids` | max absolute diff `6.48e-05` (PASS) |
+| [`experiments/02_find_induction_heads.py`](experiments/02_find_induction_heads.py) | Builds 8 random repeated sequences; measures induction score and previous-token score for every layer/head | `outputs/02_induction_scores.pt` (generated locally, Git-ignored) |
+| [`experiments/03_ablate_induction_heads.py`](experiments/03_ablate_induction_heads.py) | Zeroes selected head outputs `z`; compares baseline, single heads, cumulative top-k, and control heads | `outputs/03_ablation_results.json` (generated locally, Git-ignored) |
+| [`experiments/04_make_figures.py`](experiments/04_make_figures.py) | Reproduces the three figures from saved data and one model forward pass | files under [`docs/figures/`](docs/figures) |
+
+`lessons/` contains beginner-friendly runnable scripts on tensors, Softmax, autograd, training a tiny linear network, and PyTorch forward hooks. They are original teaching material for this repository, not third-party copied code.
+
+## Quick start
+
+Tested with **Windows 11, Python 3.11.9, PyTorch 2.14.1+cu126, TransformerLens 4.5.0, NVIDIA GeForce RTX 3050 Laptop GPU (4 GB)**.
 
 ```powershell
-cd projects\transformer-interp-lab
-.\.venv\Scripts\python.exe .\lessons\01_tensors_and_autograd.py
+# 1. From the project root: create an isolated environment with Python 3.11
+py -3.11 -m venv .venv
+
+# 2. Install dependencies (the requirements file includes the PyTorch CUDA 12.6 index)
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 3. Run every experiment in order
+.\.venv\Scripts\python.exe .\scripts\reproduce_all.py
 ```
 
-## 说明
+- The scripts set `HF_HOME` to the project-local `.cache/huggingface` by default, so model weights stay on this drive. First run downloads GPT-2 Small (~550 MB); later runs use the local cache and work offline.
+- Expected generated artifacts: `outputs/02_induction_scores.pt`, `outputs/03_ablation_results.json`, and the three PNGs under `docs/figures/`. `outputs/` and `.cache/` are Git-ignored.
+- If GPT-2 Small is already cached elsewhere, set `HF_HOME` to that cache before running.
 
-这是一个学习与复现项目。参考的论文、教程和开源库会在 README 与代码中明确标注来源；`lessons/` 里的入门脚本为本项目原创。后续实验会区分“复现自哪里”和“我们自己的改动/验证”，不把第三方成果说成自己的。
+## Repository layout
+
+```text
+.
+├── experiments/       # 00 smoke → 01 parity → 02 head screening → 03 ablation → 04 figures
+├── lessons/           # original PyTorch foundations with runnable examples
+├── docs/figures/      # tracked result figures used in this README
+├── outputs/           # raw locally generated measurements (Git-ignored)
+├── scripts/           # one-command PowerShell reproduction
+├── requirements.txt
+└── LICENSE            # MIT for this repository's own code and figures
+```
+
+## Interpretation and limitations
+
+- **Attention scores are correlational.** High induction score motivates a causal test; it is not by itself proof of mechanism.
+- **Joint ablation is strong causal evidence, not proof of exclusivity.** L5.H5 has the largest single-head effect, while other heads show partial redundancy. One low-induction head (L2.H0) also hurt when ablated, so low induction score does not mean "unimportant".
+- **Metrics can diverge.** For example, ablating L5.H1 alone increased rest-position cross-entropy while slightly increasing top-1 accuracy; that is why both metrics and per-position results are recorded.
+- **Small, controlled setting.** Results cover one model (GPT-2 Small), 8 synthetic sequences of 12 repeated single-token words, and a fixed seed family. They should not be generalized to frontier models or all language without further testing.
+- Planned follow-ups: more random seeds and realistic text, activation patching, cross-model validation, and an interactive visualization app.
+
+## Background, attribution & AI assistance
+
+- Model: OpenAI **GPT-2** (Radford et al., 2019), loaded via Hugging Face Transformers.
+- Tooling: **TransformerLens 4.5.0** (`TransformerBridge` API).
+- Scientific background: induction heads and in-context learning, e.g. Olsson et al., *In-context Learning and Induction Heads* (2022), and the mechanistic-interpretability line of work from which this reproduction question comes.
+- **All scripts, measurements, figures and lessons in this repository were created for this learning project.** The attention patterns and metrics are produced by our own code; no third-party code is vendored. Third-party libraries keep their own licenses.
+- **Development transparency:** this is a learning/portfolio reproduction built by `stand94` with AI coding assistance (DeepSeek Harness). Model outputs, metrics, and scripts were executed and checked locally; the repository distinguishes reproduction from novel research and does not claim independent original discovery.
+
+## License
+
+The repository's own code and figures are released under the [MIT License](LICENSE). GPT-2 weights and third-party packages remain subject to their respective terms.

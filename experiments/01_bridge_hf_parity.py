@@ -10,15 +10,24 @@ TransformerBridge.boot_transformers 读取同一份 GPT-2 Small 权重、同一�
 
 import os
 import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+LOCAL_HF_HOME = PROJECT_ROOT / ".cache" / "huggingface"
+os.environ.setdefault("HF_HOME", str(LOCAL_HF_HOME))
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+if (LOCAL_HF_HOME / "hub" / "models--gpt2").exists():
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 import torch
 from transformer_lens import TransformerBridge
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
-
-os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 prompts = [
     "The sky is",
